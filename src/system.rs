@@ -11,8 +11,11 @@ use std::thread;
 use std::time::Duration;
 
 use anyhow::Result;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
-use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dwm::{
+    DWMWA_CLOAK, DWMWA_CLOAKED, DwmGetWindowAttribute, DwmSetWindowAttribute,
+};
 use windows::Win32::Graphics::Gdi::{
     BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, EnumDisplayMonitors, GetDC,
     GetDIBits, GetMonitorInfoW, GetObjectW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
@@ -160,6 +163,17 @@ fn path(process: u32) -> Option<PathBuf> {
         found.ok()?;
     }
     Some(OsString::from_wide(&name[..length as usize]).into())
+}
+
+// windows does not draw a cloaked window, so a hidden start never flashes
+pub fn cloak(window: &impl HasWindowHandle, cloaked: bool) {
+    let window = window.window_handle().map(|window| window.as_raw());
+    let Ok(RawWindowHandle::Win32(window)) = window else {
+        return;
+    };
+    let window = handle(window.hwnd.get());
+    let cloaked = BOOL::from(cloaked);
+    let _ = unsafe { DwmSetWindowAttribute(window, DWMWA_CLOAK, (&raw const cloaked).cast(), 4) };
 }
 
 pub fn active() -> Option<isize> {

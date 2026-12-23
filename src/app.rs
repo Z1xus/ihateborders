@@ -27,7 +27,7 @@ struct App {
 }
 
 impl eframe::App for App {
-    fn logic(&mut self, context: &Context, _: &mut eframe::Frame) {
+    fn logic(&mut self, context: &Context, frame: &mut eframe::Frame) {
         // winit resets the title bar on a windows settings change
         if self.state.poll(self.shown) && self.shown {
             let dark = ViewportCommand::SetTheme(SystemTheme::Dark);
@@ -46,6 +46,7 @@ impl eframe::App for App {
         while let Ok(asked) = self.asked.try_recv() {
             match asked {
                 Asked::Open => {
+                    system::cloak(frame, false);
                     context.send_viewport_cmd(ViewportCommand::Visible(true));
                     self.shown = true;
                     context.send_viewport_cmd(ViewportCommand::Focus);
@@ -94,6 +95,7 @@ pub fn run() -> eframe::Result {
         .with_inner_size([380.0, 520.0])
         .with_min_inner_size([340.0, 320.0])
         .with_max_inner_size([560.0, 900.0])
+        .with_active(!hidden)
         .with_icon(Arc::new(IconData {
             width: icon.width(),
             height: icon.height(),
@@ -128,9 +130,13 @@ pub fn run() -> eframe::Result {
                 let _ = sender.send(asked);
                 wake();
             });
+            let hidden = hidden && tray.is_some();
+            if hidden {
+                system::cloak(creation, true);
+            }
             Ok(Box::new(App {
                 state: State::new(),
-                hidden: hidden && tray.is_some(),
+                hidden,
                 tray,
                 asked,
                 shown: true,

@@ -10,6 +10,7 @@ eframe = { version = "0.36.2", default-features = false, features = ["glow"] }
 egui_extras = { version = "0.36.2", default-features = false, features = ["svg"] }
 global-hotkey = "0.8.0"
 image = { version = "0.25.10", default-features = false, features = ["ico"] }
+raw-window-handle = "0.6.2"
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.1.8"
 tray-icon = { version = "0.26.1", default-features = false }
