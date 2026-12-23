@@ -23,11 +23,18 @@ fn label(by: Match) -> &'static str {
 }
 
 pub fn show(context: &Context, state: &mut State) {
+    let id = ViewportId::from_hash_of("settings");
+    // egui makes the title bar dark in the first frame, so the window shows after that
+    let ready = context.cumulative_pass_nr_for(id) > 0;
+    if !ready {
+        context.request_repaint();
+    }
     let window = ViewportBuilder::default()
         .with_title("Settings")
+        .with_visible(ready)
         .with_inner_size([420.0, 360.0])
         .with_resizable(false);
-    context.show_viewport_immediate(ViewportId::from_hash_of("settings"), window, |ui, _| {
+    context.show_viewport_immediate(id, window, |ui, _| {
         Panel::bottom("version").show(ui, |ui| version(ui, state));
         CentralPanel::default().show(ui, |ui| {
             ui.weak("General");
