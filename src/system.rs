@@ -11,8 +11,11 @@ use std::thread;
 use std::time::Duration;
 
 use anyhow::Result;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
-use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dwm::{
+    DWMWA_CLOAK, DWMWA_CLOAKED, DwmGetWindowAttribute, DwmSetWindowAttribute,
+};
 use windows::Win32::Graphics::Gdi::{
     BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, EnumDisplayMonitors, GetDC,
     GetDIBits, GetMonitorInfoW, GetObjectW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
@@ -160,6 +163,17 @@ fn path(process: u32) -> Option<PathBuf> {
         found.ok()?;
     }
     Some(OsString::from_wide(&name[..length as usize]).into())
+}
+
+// a cloaked window can show without anyone seeing it
+pub fn cloak(window: &impl HasWindowHandle, cloaked: bool) {
+    let Ok(RawWindowHandle::Win32(window)) = window.window_handle().map(|window| window.as_raw())
+    else {
+        return;
+    };
+    let cloaked = BOOL::from(cloaked);
+    let window = handle(window.hwnd.get());
+    let _ = unsafe { DwmSetWindowAttribute(window, DWMWA_CLOAK, (&raw const cloaked).cast(), 4) };
 }
 
 pub fn active() -> Option<isize> {
