@@ -165,16 +165,15 @@ fn path(process: u32) -> Option<PathBuf> {
     Some(OsString::from_wide(&name[..length as usize]).into())
 }
 
-// windows 10 does not redraw a title bar that turns dark after the window shows until the focus
-// changes, and 11 fades it
+// in an open window, windows 10 keeps the old color until the focus changes, and 11 fades it
 pub fn darken(window: &impl HasWindowHandle) {
-    let Ok(RawWindowHandle::Win32(window)) = window.window_handle().map(|window| window.as_raw())
-    else {
+    let window = window.window_handle().map(|window| window.as_raw());
+    let Ok(RawWindowHandle::Win32(window)) = window else {
         return;
     };
-    let dark = BOOL::from(true);
-    let attribute = DWMWA_USE_IMMERSIVE_DARK_MODE;
     let window = handle(window.hwnd.get());
+    let attribute = DWMWA_USE_IMMERSIVE_DARK_MODE;
+    let dark = BOOL::from(true);
     let _ = unsafe { DwmSetWindowAttribute(window, attribute, (&raw const dark).cast(), 4) };
 }
 
