@@ -108,6 +108,7 @@ pub fn run() -> eframe::Result {
         options,
         Box::new(move |creation| {
             theme::apply(&creation.egui_ctx);
+            system::darken(creation);
             let context = creation.egui_ctx.clone();
             let wake = move || context.request_repaint();
             let (sender, asked) = channel();

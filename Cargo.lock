@@ -929,6 +929,7 @@ dependencies = [
  "embed-resource",
  "global-hotkey",
  "image",
+ "raw-window-handle",
  "serde",
  "toml",
  "tray-icon",
