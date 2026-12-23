@@ -165,14 +165,14 @@ fn path(process: u32) -> Option<PathBuf> {
     Some(OsString::from_wide(&name[..length as usize]).into())
 }
 
-// a cloaked window can show without anyone seeing it
+// windows does not draw a cloaked window, so a hidden start never flashes
 pub fn cloak(window: &impl HasWindowHandle, cloaked: bool) {
-    let Ok(RawWindowHandle::Win32(window)) = window.window_handle().map(|window| window.as_raw())
-    else {
+    let window = window.window_handle().map(|window| window.as_raw());
+    let Ok(RawWindowHandle::Win32(window)) = window else {
         return;
     };
-    let cloaked = BOOL::from(cloaked);
     let window = handle(window.hwnd.get());
+    let cloaked = BOOL::from(cloaked);
     let _ = unsafe { DwmSetWindowAttribute(window, DWMWA_CLOAK, (&raw const cloaked).cast(), 4) };
 }
 
